@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ Family ============
+model Family {
+  id          String   @id @default(cuid())
+  name        String
+  mission     String?
+  values      String?
+  createdAt   DateTime @default(now())
+
+  members     FamilyMember[]
+  assets      Asset[]
+  entities    Entity[]
+  documents   Document[]
+  meetings    Meeting[]
+  deals       Deal[]
+}
+
+model FamilyMember {
+  id          String   @id @default(cuid())
+  familyId    String
+  name        String
+  role        String   // Principal, Spouse, Child, Advisor, Trustee
+  email       String?
+  generation  Int      // 1st gen, 2nd gen, etc.
+  accessLevel String   @default("viewer") // admin, editor, viewer
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+// ============ Wealth ============
+model Asset {
+  id              String   @id @default(cuid())
+  familyId        String
+  name            String
+  category        String   // equity, fixed_income, private_equity, real_estate, art, crypto, other
+  value           Float
+  currency        String   @default("USD")
+  acquisitionDate DateTime?
+  ownershipEntity String?
+  custodian       String?
+  notes           String?
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+model Entity {
+  id          String   @id @default(cuid())
+  familyId    String
+  name        String
+  type        String   // trust, llc, lp, corp, foundation
+  jurisdiction String
+  taxId       String?
+  createdAt   DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+// ============ Documents ============
+model Document {
+  id          String   @id @default(cuid())
+  familyId    String
+  title       String
+  category    String   // will, trust, deed, insurance, tax, legal, passport
+  filePath    String
+  expiryDate  DateTime?
+  accessLevel String   @default("admin")
+  uploadedAt  DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+// ============ Governance ============
+model Meeting {
+  id        String   @id @default(cuid())
+  familyId  String
+  title     String
+  date      DateTime
+  minutes   String?
+  attendees String[]
+  decisions String[]
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+// ============ Investments ============
+model Deal {
+  id          String   @id @default(cuid())
+  familyId    String
+  name        String
+  stage       String   // sourcing, diligence, ic_review, approved, funded, monitoring, exited
+  amount      Float?
+  sponsor     String?
+  memoPath    String?
+  createdAt   DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+// ============ Risk ============
+model RiskAlert {
+  id          String   @id @default(cuid())
+  familyId    String
+  type        String   // concentration, geopolitical, counterparty, cyber
+  severity    String   // low, medium, high, critical
+  description String
+  resolved    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+}
+
+// ============ Audit ============
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  resource  String
+  ip        String?
+  createdAt DateTime @default(now())
+}
